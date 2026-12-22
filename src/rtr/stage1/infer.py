@@ -15,8 +15,13 @@ from ..config import EMOTIONS, VA
 SCHEMA_VERSION = "0.1"
 
 
-def _f(x):
-    return None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), 4)
+def _f(x, lo=None, hi=None):
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return None
+    x = float(x)
+    if lo is not None:
+        x = min(max(x, lo), hi)
+    return round(x, 4)
 
 
 def to_records(P: pd.DataFrame) -> list[dict]:
@@ -29,10 +34,10 @@ def to_records(P: pd.DataFrame) -> list[dict]:
         recs.append({
             "schema_version": SCHEMA_VERSION,
             "pid": int(r["pid"]), "window": int(r["win"]), "t_end_sec": _f(r["sec_end"]),
-            "visible": {"arousal": _f(r["pred_vis_arousal"]), "valence": _f(r["pred_vis_valence"]),
-                        "emotions": {e: _f(r[f"pred_vis_{e}"]) for e in EMOTIONS}},
-            "hidden": {"arousal": _f(r["pred_hid_arousal"]), "valence": _f(r["pred_hid_valence"]),
-                       "emotions": {e: _f(r[f"pred_hid_{e}"]) for e in EMOTIONS}},
+            "visible": {"arousal": _f(r["pred_vis_arousal"], 1, 5), "valence": _f(r["pred_vis_valence"], 1, 5),
+                        "emotions": {e: _f(r[f"pred_vis_{e}"], 1, 4) for e in EMOTIONS}},
+            "hidden": {"arousal": _f(r["pred_hid_arousal"], 1, 5), "valence": _f(r["pred_hid_valence"], 1, 5),
+                       "emotions": {e: _f(r[f"pred_hid_{e}"], 1, 4) for e in EMOTIONS}},
             "delta": {"arousal": d["arousal"], "valence": d["valence"]},          # sign: + = 본인이 겉보다 더 높음
             "sigma_delta": sig,
             "d_val": None if d["valence"] is None else abs(d["valence"]),

@@ -96,13 +96,13 @@ def predict(model, sessions: list[Session], mode: str) -> pd.DataFrame:
                 df[f"pred_{c}"] = o[:, k]
         else:
             for k, c in enumerate(VA):
-                df[f"pred_vis_{c}"] = out["vis_va"][i, :T, k].numpy()
-                df[f"pred_hid_{c}"] = out["hid_va"][i, :T, k].numpy()
+                df[f"pred_vis_{c}"] = np.clip(out["vis_va"][i, :T, k].numpy(), 1, 5)
+                df[f"pred_hid_{c}"] = np.clip(out["hid_va"][i, :T, k].numpy(), 1, 5)
                 df[f"pred_d_{c}"] = out["d_va"][i, :T, k].numpy()
                 if "sigma_d" in out:
                     df[f"sigma_d_{c}"] = out["sigma_d"][i, :T, k].numpy()
             for k, c in enumerate(EMOTIONS):
-                df[f"pred_vis_{c}"] = out["vis_emo"][i, :T, k].numpy()
+                df[f"pred_vis_{c}"] = np.clip(out["vis_emo"][i, :T, k].numpy(), 1, 4)
                 df[f"pred_hid_{c}"] = np.clip(out["hid_emo"][i, :T, k].numpy(), 1, 4)
         for k, s_name in enumerate(model.streams):
             df[f"u_{s_name}"] = out["u"][i, :T, k].numpy()
