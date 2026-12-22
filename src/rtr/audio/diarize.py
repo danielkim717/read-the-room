@@ -34,12 +34,23 @@ def make_segments(regions, seg_len: float, hop: float, min_region: float) -> lis
     return segs
 
 
-def embed_segments(audio: np.ndarray, segs, model_name: str, batch: int = 32) -> np.ndarray:
-    import torch
-    from transformers import AutoFeatureExtractor, WavLMForXVector
+_MODEL_CACHE: dict = {}
 
-    fe = AutoFeatureExtractor.from_pretrained(model_name)
-    model = WavLMForXVector.from_pretrained(model_name).eval()
+
+def _xvector(model_name: str):
+    if model_name not in _MODEL_CACHE:
+        from transformers import AutoFeatureExtractor, WavLMForXVector
+
+        _MODEL_CACHE.clear()
+        _MODEL_CACHE[model_name] = (AutoFeatureExtractor.from_pretrained(model_name),
+                                    WavLMForXVector.from_pretrained(model_name).eval())
+    return _MODEL_CACHE[model_name]
+
+
+def embed_segments(audio: np.ndarray, segs, model_name: str, batch: int = 8) -> np.ndarray:
+    import torch
+
+    fe, model = _xvector(model_name)
     embs = []
     with torch.inference_mode():
         for i in range(0, len(segs), batch):
