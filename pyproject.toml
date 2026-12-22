@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rtr"
+version = "0.1.0"
+description = "Read the Room: visible/hidden emotion incongruence detection (Stage 1) on K-EmoCon"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy", "pandas", "scipy", "scikit-learn", "pyyaml", "tqdm", "tabulate",
+  "torch>=2.1", "transformers>=4.40", "faster-whisper>=1.0", "soundfile",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

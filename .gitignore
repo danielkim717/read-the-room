@@ -1,0 +1,16 @@
+# data / outputs never go to git (K-EmoCon EULA)
+data/
+outputs/
+runs/
+*.wav
+*.npz
+*.npy
+*.pt
+*.tar.gz
+*.mp4
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+.vscode/
+.claude/settings.local.json

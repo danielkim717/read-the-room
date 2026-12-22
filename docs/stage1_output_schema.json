@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage-1 output / Stage-2 input (one record per 5 s window)",
+  "version": "0.1",
+  "type": "object",
+  "required": ["schema_version", "pid", "window", "t_end_sec", "visible", "hidden", "delta", "sigma_delta",
+               "d_val", "d_aro", "d_lcb", "reliability", "quality_flags", "route", "route_prob",
+               "incongruence_type", "router_ready", "cues"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "pid": {"type": "integer"},
+    "window": {"type": "integer", "description": "0-based 5 s window index from debate start"},
+    "t_end_sec": {"type": "number"},
+    "visible": {"$ref": "#/$defs/emotion_state", "description": "겉으로 보이는 감정 (외부 관찰자 기준)"},
+    "hidden": {"$ref": "#/$defs/emotion_state", "description": "본인이 실제로 느낀 감정 = visible + Δ̂"},
+    "delta": {"$ref": "#/$defs/va", "description": "Δ̂ = hidden - visible, 부호 포함 (+: 본인이 겉보다 높음)"},
+    "sigma_delta": {"$ref": "#/$defs/va", "description": "evidential 예측 표준편차"},
+    "d_val": {"type": ["number", "null"], "description": "|Δ̂_valence|"},
+    "d_aro": {"type": ["number", "null"], "description": "|Δ̂_arousal|"},
+    "d_lcb": {"$ref": "#/$defs/va", "description": "신뢰구간 하한 |Δ̂| - k·σ (k=1)"},
+    "reliability": {"type": "object", "description": "stream 별 신뢰도 u_s (s1: Text+Audio, s2: Face+rPPG)",
+                    "additionalProperties": {"type": ["number", "null"]}},
+    "quality_flags": {"type": "object", "properties": {"self_speaking": {"type": "boolean"}}},
+    "route": {"enum": ["A", "B", "NOISE", null]},
+    "route_prob": {"type": ["number", "null"]},
+    "incongruence_type": {"enum": ["valence", "arousal", "both", null]},
+    "router_ready": {"type": "boolean", "description": "false 이면 route 필드는 아직 미구현 (null)"},
+    "cues": {"type": ["object", "null"], "description": "arousal/valence/masking 단서, 시간 추세 (Router 단계에서 추가)"}
+  },
+  "$defs": {
+    "va": {"type": "object", "properties": {"arousal": {"type": ["number", "null"]}, "valence": {"type": ["number", "null"]}}},
+    "emotion_state": {
+      "type": "object",
+      "properties": {
+        "arousal": {"type": ["number", "null"], "description": "1~5, 3 = 중립"},
+        "valence": {"type": ["number", "null"], "description": "1~5, 3 = 중립"},
+        "emotions": {"type": "object", "description": "독립 강도 1~4 (softmax 아님)",
+                     "properties": {"cheerful": {}, "happy": {}, "angry": {}, "nervous": {}, "sad": {}}}
+      }
+    }
+  }
+}
