@@ -98,6 +98,9 @@ def evaluate_grid(exp: dict, datasets=None, root: Path | None = None) -> dict:
                         runs[m["name"]] = _relabel(pd.read_csv(f, low_memory=False), ut)
                 if runs:
                     per_seed[seed] = derive_methods(runs, ut)
+            ext = external_baselines(root, ds, exp.get("external_baselines", []), ut)
+            if ext:  # trained once (no seed): scored with the first seed's group so they appear in the same tables
+                per_seed.setdefault(next(iter(per_seed), seeds[0]), {}).update(ext)
             if not per_seed:
                 continue
             res = {}
@@ -127,6 +130,19 @@ def evaluate_grid(exp: dict, datasets=None, root: Path | None = None) -> dict:
         pd.DataFrame(rows).to_csv(out, index=False)
         print(f"-> {out}")
     return all_res
+
+
+def external_baselines(root: Path, ds: str, names: list[str], ut: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Predictions written outside the Stage-1 grid (results/baselines/<ds>/<name>/seed0/predictions.csv):
+    ser_zeroshot / ser_linear (`baseline-ser`), llm_zeroshot (`baseline-llm`). Missing files are reported and skipped."""
+    out = {}
+    for n in names:
+        f = Path(root) / "results" / "baselines" / ds / n / "seed0" / "predictions.csv"
+        if f.exists():
+            out[n] = _relabel(pd.read_csv(f, low_memory=False), ut)
+        else:
+            print(f"[evaluate] {ds}: baseline {n} not found ({f})")
+    return out
 
 
 def _relabel(P: pd.DataFrame, ut: pd.DataFrame) -> pd.DataFrame:

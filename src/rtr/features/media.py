@@ -403,10 +403,13 @@ def extract_rppg(units: pd.DataFrame, store: FeatureStore, ctx_sec: float):
             # one clip per unit (Werewolf-XL): concatenate this and preceding contiguous clips within ctx_sec
             buf: list[tuple[float, float, np.ndarray, float]] = []
             for r in g.itertuples():
+                # clip end in session time; a missing / broken End (release errors) -> start + traced length
+                now = r.end if np.isfinite(r.end) else r.start
                 if isinstance(r.video_path, str) and Path(r.video_path).exists():
                     _, rgb, fps = _trace(r.video_path, 0.0, None, r.face_region, det)
-                    buf.append((r.start, r.end, rgb, fps))
-                keep = [b for b in buf if np.isfinite(b[1]) and b[1] > r.end - ctx_sec] or buf[-1:]
+                    now = r.end if np.isfinite(r.end) else r.start + len(rgb) / fps
+                    buf.append((r.start, now, rgb, fps))
+                keep = [b for b in buf if b[1] > now - ctx_sec] or buf[-1:]
                 buf = keep
                 rgb = np.concatenate([b[2] for b in keep]) if keep else np.zeros((0, 3))
                 f, snr = rppg_features(rgb, keep[-1][3] if keep else 25.0)

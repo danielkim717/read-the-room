@@ -27,6 +27,7 @@ import pandas as pd
 from .base import finalize, to_norm
 
 LO, HI = -2.0, 2.0
+MAX_CLIP_SEC = 60.0  # longest plausible clip; larger End - Start values are annotation errors
 
 CATEGORIES_ZH = {
     "中性": "neutral", "轻松": "relaxed", "疑惑": "puzzled", "紧张": "nervous", "高兴": "happy", "满意": "satisfied",
@@ -79,7 +80,7 @@ def align_self_reports(units: pd.DataFrame, sr: pd.DataFrame) -> pd.DataFrame:
     rule the dataset authors used; intensity is taken from the same event.
     """
     out = units.copy()
-    out["sr_category"], out["hid_intensity"], out["game_role"] = None, np.nan, None
+    out["sr_category"], out["hid_intensity"], out["game_role"], out["hid_age"] = None, np.nan, None, np.nan
     for (s, p), g in out.groupby(["session", "player"]):
         e = sr[(sr.session == s) & (sr.player == p)]
         if e.empty:
@@ -88,6 +89,8 @@ def align_self_reports(units: pd.DataFrame, sr: pd.DataFrame) -> pd.DataFrame:
         ok = idx >= 0
         out.loc[g.index[ok], "sr_category"] = e.category.to_numpy()[idx[ok]]
         out.loc[g.index[ok], "hid_intensity"] = e.intensity.to_numpy()[idx[ok]]
+        # seconds since that report: the self-report is a state that persists until changed, so old reports are stale
+        out.loc[g.index[ok], "hid_age"] = g.start.to_numpy()[ok] - e.t.to_numpy()[idx[ok]]
         out.loc[g.index, "game_role"] = e.game_role.iloc[0]
     return out
 
@@ -98,6 +101,11 @@ def build_units(raw: Path) -> pd.DataFrame:
     vn = x["VideoName"].astype(str).str.split("_", expand=True)
     x["session"], x["player"], x["clip"] = vn[0].str.zfill(2), vn[1].str.zfill(2), vn[2].astype(int)
     x["start"], x["end"] = x["Start"].map(parse_time), x["End"].map(parse_time)
+    # Release errors: 172 rows without End, and session 02 / player 09 has speaker ids ('3', '2_3') in End (126 rows,
+    # end < start). Every clip is its own mp4, so media is read to the end of the file (end = NaN) for these rows.
+    bad = ~(x["end"] > x["start"]) | (x["end"] - x["start"] > MAX_CLIP_SEC)
+    x["time_ok"] = ~bad
+    x.loc[bad, "end"] = np.nan
     P = x[[f"Rater{k}_Pleasure" for k in range(1, 5)]].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     A = x[[f"Rater{k}_Arousal" for k in range(1, 5)]].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     slots = pd.read_csv(raw / "participants" / "participant_slots.csv", dtype=str)
@@ -111,6 +119,7 @@ def build_units(raw: Path) -> pd.DataFrame:
         "vis_valence": to_norm(np.nanmean(P, 1), LO, HI), "vis_arousal": to_norm(np.nanmean(A, 1), LO, HI),
         "vis_sd_valence": np.nanstd(P, 1) / 2.0, "vis_sd_arousal": np.nanstd(A, 1) / 2.0,
         "vis_n": np.isfinite(P).sum(1),
+        "time_ok": x["time_ok"],
         "hid_category": x["Categorical"].map(lambda c: CATEGORIES_ZH.get(str(c).strip(), None)),
     })
     df["seq_id"] = df.session + "_" + df.player
@@ -119,7 +128,7 @@ def build_units(raw: Path) -> pd.DataFrame:
     vroot = raw / "video" / "player_view"
     df["video_path"] = [str(vroot / f"session{s}" / f"player{p}" / f"{u}.mp4") for s, p, u in
                         zip(df.session, df.player, df.unit_id)]
-    df["video_start"], df["video_end"] = 0.0, df.end - df.start
+    df["video_start"], df["video_end"] = 0.0, df.end - df.start          # NaN (bad End) -> whole clip file
     df["audio_path"], df["audio_start"], df["audio_end"] = df.video_path, 0.0, df.end - df.start
     df["face_region"] = "full"
     df = align_self_reports(df, load_self_reports(raw))

@@ -36,7 +36,17 @@ def smoke() -> int:
         root = Path(td)
         make(root)
         run_grid(SMOKE_EXP, root=root)
-        res = evaluate_grid(SMOKE_EXP, root=root)
+        # stand-in for an external baseline (baseline-ser / baseline-llm output): observer prediction reused as self
+        import pandas as pd
+
+        P = pd.read_csv(root / "results" / "smoke" / "synthetic" / "main" / "direct_vis" / "seed0" / "predictions.csv")
+        for c in ("valence", "arousal"):
+            P[f"pred_hid_{c}"], P[f"pred_d_{c}"] = P[f"pred_vis_{c}"], 0.0
+        ext = root / "results" / "baselines" / "synthetic" / "ser_zeroshot" / "seed0"
+        ext.mkdir(parents=True)
+        P.assign(method="ser_zeroshot").to_csv(ext / "predictions.csv", index=False)
+        res = evaluate_grid({**SMOKE_EXP, "external_baselines": ["ser_zeroshot", "llm_zeroshot"]}, root=root)
+        assert "ser_zeroshot" in res["synthetic/main"], "external baseline not merged into the evaluation"
         ours = res["synthetic/main"]["ours"]["all"]
         print(f"[smoke] stage1 ok: ours hid_ccc_valence={ours.get('hid_ccc_valence'):.3f} "
               f"I_val_auroc={ours.get('I_val_auroc', float('nan')):.3f}")

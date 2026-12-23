@@ -55,6 +55,8 @@
 - 클립 × 플레이어 행 131,688개에서 speaker가 14,632개, listener가 117,056개다.
 - 본인 범주(`Categorical`, 중국어)는 영어로 바꿨다: neutral, relaxed, puzzled, nervous, happy, satisfied, dissatisfied, suspicious, appreciative, surprised, embarrassed, curious, tired, regretful, dejected, angry, grateful, afraid.
 - **자기보고 시간 정렬 규칙을 확인했다.** "클립 시작 시각 이전의 마지막 자기보고 이벤트"를 쓰면 공식 `Categorical` 열과 **99.4%** 일치한다(다른 규칙: 클립 끝 기준 94.3%, 중간 기준 96.7%). 이 규칙으로 강도(1~3)를 붙였다.
+- **원본 시간 오류 298개 행**: 172개는 `End`가 비어 있고, 세션 02의 플레이어 09는 `End` 열에 화자 번호(`3`, `2_3`)가 들어가 126개 클립의 길이가 음수다. 클립마다 mp4가 따로 있으므로 이 행들은 `time_ok=False`, `end=NaN`으로 두고 파일 전체를 읽는다.
+- `hid_age`: 해당 클립에 붙은 자기보고가 몇 초 전에 기록된 것인지. 중앙값 38초, 90% 165초, 최대 1,113초. 자기보고는 바뀔 때만 기록되는 상태값이라 오래된 보고일수록 현재 감정과 어긋날 수 있다. hidden 정의를 논의할 때 함께 본다.
 - 같은 사람이 여러 세션에 나온다(129명 중 70명). `cv.person_disjoint: true`로 두면 시험 fold에 나오는 사람을 학습에서 뺀다.
 - 오디오:
   - player-view 클립의 소리는 방 전체 소리다.

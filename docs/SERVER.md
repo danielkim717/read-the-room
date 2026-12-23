@@ -55,7 +55,7 @@ bash scripts/run_stage1.sh stage1_uncertainty all 0
 bash scripts/run_baselines.sh iemocap 0
 ```
 
-`results/baselines/<dataset>/{ser_zeroshot, ser_linear, llm_zeroshot}/seed0/predictions.csv`가 Stage 1과 같은 형식으로 나온다.
+`results/baselines/<dataset>/{ser_zeroshot, ser_linear, llm_zeroshot}/seed0/predictions.csv`가 Stage 1과 같은 형식으로 나온다. `python -m rtr.run evaluate --exp stage1_main`을 실행하면 이 예측들도 같은 표에 들어간다(`stage1_main.yaml: external_baselines`). 그러려면 evaluate보다 먼저 실행해야 한다.
 
 ## 4. Stage 2 Router + 노이즈
 
@@ -69,12 +69,13 @@ bash scripts/run_router.sh router 0
 ## 5. Stage 3
 
 ```bash
-bash scripts/run_stage3.sh stage3 0,1,2,3            # generate -> judge -> export
+bash scripts/run_stage3.sh stage3 0,1,2,3            # (epitome-train) -> generate -> epitome -> judge -> export
 ```
 
 - vLLM GPU 메모리(bf16 기준): Qwen3-8B는 약 20 GB(1장), 32B는 약 70 GB(2장), Llama-3.1-70B 판정 모델은 약 150 GB(4장, `tensor_parallel_size: 4`)
 - GPU가 부족하면 `configs/experiments/stage3.yaml`의 judge 모델을 바꾼다.
-- 결과: `results/stage3/<dataset>/{responses.jsonl, judgments.jsonl, judge_summary.md, human_eval/}`
+- EPITOME 분류기는 처음 한 번 학습한다: `<work_root>/models/epitome/{ER,IP,EX}`, 시험 성능 `test_metrics.md`. 데이터는 GitHub 공개본을 내려받는다.
+- 결과: `results/stage3/<dataset>/{responses.jsonl, epitome.csv, judgments.jsonl, judge_summary.md, human_eval/}`
 
 ## 6. 결과 가져오기
 

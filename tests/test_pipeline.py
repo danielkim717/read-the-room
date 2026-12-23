@@ -65,6 +65,7 @@ def test_werewolf_time_and_alignment():
     a = align_self_reports(units, sr)
     # event strictly before the clip start: the event at t=20 applies from the clip starting at 30, not at 20
     assert a.sr_category.tolist() == ["nervous", "nervous", "relaxed"]
+    assert a.hid_age.tolist() == [5.0, 15.0, 10.0]  # seconds since the report in force
 
 
 def _units(n_groups=6, per=2, T=10, hid=True):

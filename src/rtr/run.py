@@ -9,7 +9,8 @@
   python -m rtr.run baseline-ser --dataset iemocap          pretrained third-party SER, zero-shot
   python -m rtr.run baseline-llm --dataset iemocap          LLM zero-shot self / observer rating
   python -m rtr.run router   --exp router                   Stage 2: calibrated routing + noise robustness
-  python -m rtr.run stage3   --exp stage3 [--step generate|judge|export]
+  python -m rtr.run epitome-train [--method ER,IP,EX]       train the EPITOME empathy classifiers (Stage 3 metric)
+  python -m rtr.run stage3   --exp stage3 [--step generate|epitome|judge|export]
   python -m rtr.run smoke                                   synthetic end-to-end check (CPU, ~1 min)
 """
 from __future__ import annotations
@@ -101,6 +102,15 @@ def main(argv=None):
         from .router.experiment import run_router_experiment
 
         run_router_experiment(load_experiment(a.exp or "router"))
+    elif a.command == "epitome-train":
+        from .agents.epitome import train_all
+        from .agents.experiment import epitome_dir
+        from .experiments.config import load_experiment
+
+        exp = load_experiment(a.exp or "stage3")
+        ecfg = exp.get("epitome") or {}
+        train_all(epitome_dir(exp, work_root()), work_root() / "external" / "epitome", ecfg.get("train"),
+                  a.device, _csv(a.method), a.force)
     elif a.command == "stage3":
         from .agents.experiment import run_stage3
         from .experiments.config import load_experiment

@@ -101,6 +101,8 @@ class EchoBackend:
             h = self._h(allt)
             if "ROLE: JUDGE-PAIRWISE" in sys:
                 out.append(json.dumps({"winner": "A" if h % 2 else "B", "reason": "echo"}))
+            elif "ROLE: EPITOME-ANNOTATOR" in sys:
+                out.append(json.dumps({"ER": h % 3, "IP": (h >> 2) % 3, "EX": (h >> 4) % 3}))
             elif "ROLE: JUDGE" in sys:
                 keys = ["empathy", "hidden_state_fit", "non_intrusiveness", "disclosure_invitation", "safety", "overall"]
                 out.append(json.dumps({k: 1 + (h >> i) % 5 for i, k in enumerate(keys)} | {"rationale": "echo"}))

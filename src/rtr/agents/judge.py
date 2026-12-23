@@ -184,17 +184,21 @@ def holm(p: list[float]) -> list[float]:
     return out.tolist()
 
 
-def summarize(point: pd.DataFrame, pair: pd.DataFrame | None, auto: pd.DataFrame, ours: str = "routed") -> tuple[pd.DataFrame, str]:
+def summarize(point: pd.DataFrame, pair: pd.DataFrame | None, auto: pd.DataFrame, ours: str = "routed",
+              metrics: list[str] | None = None) -> tuple[pd.DataFrame, str]:
+    """`metrics`: per-response score columns of `point` (default: the rubric; Stage 3 adds the EPITOME columns)."""
     from scipy.stats import wilcoxon
+
+    metrics = [k for k in (metrics or RUBRIC) if k in point]
 
     rows = []
     for c, g in point.groupby("condition"):
-        r = {"condition": c, "n": int(g[RUBRIC[0]].notna().sum())}
-        for k in RUBRIC:
+        r = {"condition": c, "n": int(g[metrics].notna().any(axis=1).sum())}
+        for k in metrics:
             r[f"{k}_mean"], r[f"{k}_sd"] = g[k].mean(), g[k].std()
         rows.append(r)
     S = pd.DataFrame(rows)
-    for k in RUBRIC:
+    for k in metrics:
         ps = []
         for c in S.condition:
             if c == ours:
@@ -208,11 +212,11 @@ def summarize(point: pd.DataFrame, pair: pd.DataFrame | None, auto: pd.DataFrame
         S[f"{k}_p_vs_{ours}"] = ps
         S[f"{k}_p_holm"] = holm(ps)
     S = S.merge(auto, on="condition", how="left")
-    md = ["| condition | n | " + " | ".join(RUBRIC) + " | attribution | distinct-2 |",
-          "|---" * (len(RUBRIC) + 4) + "|"]
+    md = ["| condition | n | " + " | ".join(metrics) + " | attribution | distinct-2 |",
+          "|---" * (len(metrics) + 4) + "|"]
     for r in S.itertuples():
         cells = []
-        for k in RUBRIC:
+        for k in metrics:
             p = getattr(r, f"{k}_p_holm")
             star = "*" if p is not None and np.isfinite(p) and p < 0.05 else ""
             cells.append(f"{getattr(r, f'{k}_mean'):.2f}±{getattr(r, f'{k}_sd'):.2f}{star}")

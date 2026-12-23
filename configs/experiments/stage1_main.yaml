@@ -11,3 +11,5 @@ methods:
   - {name: misa, encoder: misa, mode: joint}          # Hazarika et al. MM 2020: modality-invariant/specific
   - {name: mult, encoder: mult, mode: joint}          # Tsai et al. ACL 2019: cross-modal transformer (causal)
   - {name: early_fusion, encoder: early_fusion, mode: joint}   # 시간 맥락 없는 MLP
+# 학습 grid 밖에서 만든 비교군 예측 (같은 표에 포함): baseline-ser / baseline-llm 를 먼저 실행
+external_baselines: [ser_zeroshot, ser_linear, llm_zeroshot]

@@ -35,4 +35,20 @@ judge:                        # 심사 모델: 생성 모델과 다른 계열 (�
   seed: 0
   tensor_parallel_size: 4
   max_model_len: 8192
+epitome:                      # EPITOME 공감 점수 (Sharma et al. EMNLP 2020): ER / IP / EX 각 0~2, 합계 0~6
+  enabled: true               # 먼저 `python -m rtr.run epitome-train` (공개 Reddit 데이터로 분류기 3개 학습, ~수 분/GPU)
+  model_dir: null             # 기본 <work_root>/models/epitome/{ER,IP,EX}
+  device: cuda
+  batch_size: 64
+  llm_check: true             # 심사 LLM 도 같은 정의로 0~2 주석 -> 분류기와 가중 κ (Reddit -> 대화 도메인 이동 점검)
+  train:                      # 원 논문 / 공식 코드 설정
+    encoder: roberta-base
+    max_len: 64
+    lr: 2.0e-5
+    batch_size: 32
+    epochs: 4
+    lambda_EI: 1.0
+    lambda_RE: 0.5
+    dropout: 0.1
+    seed: 12
 pairwise: true                # routed vs 각 비교군 쌍대 비교 (제시 순서 양방향)
