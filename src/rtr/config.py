@@ -61,9 +61,50 @@ class Paths:
         return self.work_dir / "runs"
 
 
+DATASETS = ["kemocon", "iemocap", "werewolf", "send"]
+
+
+def machine_paths() -> dict[str, Any]:
+    """Machine-specific data locations.
+
+    Order: configs/paths.local.yaml (gitignored, per machine) > configs/paths.example.yaml.
+    Environment overrides: RTR_WORK_ROOT, RTR_<DATASET>_RAW (e.g. RTR_IEMOCAP_RAW), RTR_KEMOCON_WORK.
+    """
+    import os
+
+    local = CONFIG_DIR / "paths.local.yaml"
+    mp = load_yaml(local if local.exists() else CONFIG_DIR / "paths.example.yaml")
+    mp.setdefault("datasets", {})
+    if os.environ.get("RTR_WORK_ROOT"):
+        mp["work_root"] = os.environ["RTR_WORK_ROOT"]
+    for ds in DATASETS:
+        d = mp["datasets"].setdefault(ds, {})
+        for key in ("raw", "work"):
+            env = os.environ.get(f"RTR_{ds.upper()}_{key.upper()}")
+            if env:
+                d[key] = env
+    mp["_source"] = str(local if local.exists() else CONFIG_DIR / "paths.example.yaml")
+    return mp
+
+
+def work_root() -> Path:
+    return Path(machine_paths()["work_root"])
+
+
+def dataset_raw(ds: str) -> Path:
+    raw = machine_paths()["datasets"].get(ds, {}).get("raw")
+    if not raw:
+        raise FileNotFoundError(f"raw path for dataset '{ds}' is not set (configs/paths.local.yaml or RTR_{ds.upper()}_RAW)")
+    return Path(raw)
+
+
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
+    """K-EmoCon preprocessing config. paths.local.yaml (datasets.kemocon.raw / .work) overrides default.yaml paths."""
     cfg = load_yaml(path or CONFIG_DIR / "default.yaml")
-    cfg["_paths"] = Paths(Path(cfg["paths"]["raw_dir"]), Path(cfg["paths"]["work_dir"]))
+    km = machine_paths()["datasets"].get("kemocon", {})
+    raw = km.get("raw") or cfg["paths"]["raw_dir"]
+    work = km.get("work") or cfg["paths"]["work_dir"]
+    cfg["_paths"] = Paths(Path(raw), Path(work))
     return cfg
 
 

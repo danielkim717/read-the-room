@@ -4,15 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rtr"
-version = "0.1.0"
-description = "Read the Room: visible/hidden emotion incongruence detection (Stage 1) on K-EmoCon"
+version = "0.2.0"
+description = "Read the Room: visible/hidden emotion incongruence (Stage 1), calibrated routing (Stage 2) and dual-path LLM empathy agents (Stage 3) on K-EmoCon, IEMOCAP, Werewolf-XL and SENDv1"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy", "pandas", "scipy", "scikit-learn", "pyyaml", "tqdm", "tabulate",
-  "torch>=2.1", "transformers>=4.40", "faster-whisper>=1.0", "soundfile",
+  "numpy", "pandas", "scipy", "scikit-learn", "pyyaml", "tqdm", "tabulate", "openpyxl",
+  "torch>=2.1", "transformers>=4.40", "soundfile", "opencv-python-headless",
 ]
 
 [project.optional-dependencies]
+# 서버 (GPU): ASR, LLM 추론. vllm 은 CUDA / torch 버전에 맞춰 설치 (docs/SERVER.md)
+server = ["faster-whisper>=1.0", "accelerate", "vllm>=0.6"]
+asr = ["faster-whisper>=1.0"]
 dev = ["pytest"]
 
 [tool.setuptools.packages.find]

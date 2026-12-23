@@ -1,0 +1,30 @@
+# Stage 2 Router 실험: Stage 1 주 실험(stage1_main) 예측을 라우팅하고, 노이즈 조건에서의 오경로(false Path B)를 측정
+name: router
+source_exp: stage1_main
+datasets: [kemocon, iemocap, send]      # werewolf: hidden VA 정의 전(구현 필요)이라 정답 경로가 없음 -> 제외
+methods: [ours, joint, indep, mult, misa]
+seeds: [0, 1, 2, 3, 4]
+alpha: 0.1            # 일치(congruent) unit 을 Path B 로 보내는 비율의 목표 상한 (conformal)
+coverage: 0.9         # 노이즈 게이트: 검증 세트에서 신뢰도 상위 90% 만 라우팅, 나머지 NOISE
+k_sigma: 1.0
+grid:
+  score: [lcb, raw, figure]           # lcb = |Δ̂| - kσ (제안), figure = ||Δ̂||·Π(1-u_s) (그림 수식)
+  gate: [none, reliability, sigma, both]
+  tau_rule: [conformal, f1]
+primary: {score: lcb, gate: reliability, tau_rule: conformal}   # Stage 3 입력으로 쓰는 설정
+device: auto
+noise:
+  conditions:
+    - clean
+    - drop_s1
+    - drop_s2
+    - drop_text
+    - drop_audio
+    - drop_face
+    - drop_rppg
+    - rand_face_0.5
+    - gauss_audio_1.0
+    - gauss_audio_2.0
+    - gauss_rppg_2.0
+    - unit_dropout_0.3
+    - drop_s2+gauss_audio_1.0

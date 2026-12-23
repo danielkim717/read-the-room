@@ -1,0 +1,14 @@
+# 머신별 데이터 위치 (템플릿). 이 파일을 configs/paths.local.yaml 로 복사해 고친다 (paths.local.yaml 은 git 에 올라가지 않음).
+# 환경변수로도 덮어쓸 수 있다: RTR_WORK_ROOT, RTR_IEMOCAP_RAW, RTR_WEREWOLF_RAW, RTR_SEND_RAW, RTR_KEMOCON_RAW, RTR_KEMOCON_WORK
+work_root: /data/rtr_work            # 모든 산출물 (unit 표, 특징, 결과). 데이터셋별 하위 폴더가 생긴다.
+datasets:
+  kemocon:
+    raw: /data/K-EmoCon              # 원본 tar.gz
+    work: /data/K-EmoCon_work        # 기존 K-EmoCon 전처리 산출물 (ASR, diarization, features/*.npz)
+  iemocap:
+    raw: /data/IEMOCAP               # Session1..5, Documentation 이 들어 있는 폴더
+  werewolf:
+    raw: /data/Werewolf-XL           # 정리본 (video/, labels/, participants/)
+  send:
+    raw: /data/SENDv1                # 아직 미수령. 받은 뒤 경로 지정
+hf_cache: null                       # HuggingFace 캐시 위치 (null 이면 기본값)

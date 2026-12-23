@@ -1,42 +1,35 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Stage-1 output / Stage-2 input (one record per 5 s window)",
-  "version": "0.1",
+  "title": "Stage-2 output / Stage-3 input (one record per routed unit)",
+  "version": "0.2",
+  "description": "Produced by rtr.router.records (results/<router_exp>/<dataset>/<method>/seed<k>/stage2_records.jsonl). All VA values on the normalized scale [-1, 1], 0 = neutral (1~5 scale: (x-3)/2).",
   "type": "object",
-  "required": ["schema_version", "pid", "window", "t_end_sec", "visible", "hidden", "delta", "sigma_delta",
-               "d_val", "d_aro", "d_lcb", "reliability", "quality_flags", "route", "route_prob",
-               "incongruence_type", "router_ready", "cues"],
+  "required": ["schema_version", "dataset", "unit_id", "seq_id", "order", "visible", "hidden", "delta", "route", "router_ready"],
   "properties": {
     "schema_version": {"type": "string"},
-    "pid": {"type": "integer"},
-    "window": {"type": "integer", "description": "0-based 5 s window index from debate start"},
-    "t_end_sec": {"type": "number"},
-    "visible": {"$ref": "#/$defs/emotion_state", "description": "겉으로 보이는 감정 (외부 관찰자 기준)"},
-    "hidden": {"$ref": "#/$defs/emotion_state", "description": "본인이 실제로 느낀 감정 = visible + Δ̂"},
-    "delta": {"$ref": "#/$defs/va", "description": "Δ̂ = hidden - visible, 부호 포함 (+: 본인이 겉보다 높음)"},
-    "sigma_delta": {"$ref": "#/$defs/va", "description": "evidential 예측 표준편차"},
-    "d_val": {"type": ["number", "null"], "description": "|Δ̂_valence|"},
-    "d_aro": {"type": ["number", "null"], "description": "|Δ̂_arousal|"},
-    "d_lcb": {"$ref": "#/$defs/va", "description": "신뢰구간 하한 |Δ̂| - k·σ (k=1)"},
-    "reliability": {"type": "object", "description": "stream 별 신뢰도 u_s (s1: Text+Audio, s2: Face+rPPG)",
-                    "additionalProperties": {"type": ["number", "null"]}},
-    "quality_flags": {"type": "object", "properties": {"self_speaking": {"type": "boolean"}}},
-    "route": {"enum": ["A", "B", "NOISE", null]},
-    "route_prob": {"type": ["number", "null"]},
+    "dataset": {"enum": ["kemocon", "iemocap", "werewolf", "send", "synthetic"]},
+    "unit_id": {"type": "string"},
+    "seq_id": {"type": "string", "description": "causal sequence (participant session / dialog speaker / player session / clip)"},
+    "subject_id": {"type": "string"},
+    "order": {"type": "integer"},
+    "t_end_sec": {"type": ["number", "null"]},
+    "scale": {"type": "string"},
+    "visible": {"$ref": "#/$defs/va", "description": "겉으로 보이는 감정 (외부 관찰자 기준) 추정"},
+    "hidden": {"$ref": "#/$defs/va", "description": "본인이 느낀 감정 추정 = visible + Δ̂"},
+    "delta": {"$ref": "#/$defs/va", "description": "Δ̂ = hidden - visible (+: 본인이 겉보다 높음)"},
+    "sigma_delta": {"$ref": "#/$defs/va", "description": "evidential 예측 표준편차 (없으면 null)"},
+    "d_lcb": {"$ref": "#/$defs/va", "description": "|Δ̂| - σ"},
+    "reliability": {"type": "object", "description": "stream 별 신뢰도 u_s (s1: Text+Audio, s2: Face+rPPG)", "additionalProperties": {"type": ["number", "null"]}},
+    "quality_flags": {"type": "object", "properties": {"speaking": {"type": "boolean"}, "role": {"type": ["string", "null"]}}},
+    "route": {"enum": ["A", "B", "NOISE"], "description": "A: 일치 -> Direct Supportive / B: 불일치 -> Intent-Aware Indirect / NOISE: 신호 품질 부족 -> fallback"},
+    "route_prob": {"type": ["number", "null"], "description": "P(불일치 | score), 검증 세트 isotonic 보정"},
+    "route_score": {"type": ["number", "null"]},
     "incongruence_type": {"enum": ["valence", "arousal", "both", null]},
-    "router_ready": {"type": "boolean", "description": "false 이면 route 필드는 아직 미구현 (null)"},
-    "cues": {"type": ["object", "null"], "description": "arousal/valence/masking 단서, 시간 추세 (Router 단계에서 추가)"}
+    "cues": {"type": "object", "properties": {
+      "valence_direction": {"enum": ["hidden_more_negative", "hidden_more_positive", null]},
+      "arousal_direction": {"enum": ["hidden_more_aroused", "hidden_less_aroused", null]},
+      "trend_valence": {"type": ["number", "null"], "description": "최근 unit 들의 Δ̂_valence 기울기 (인과적)"}}},
+    "router_ready": {"type": "boolean"}
   },
-  "$defs": {
-    "va": {"type": "object", "properties": {"arousal": {"type": ["number", "null"]}, "valence": {"type": ["number", "null"]}}},
-    "emotion_state": {
-      "type": "object",
-      "properties": {
-        "arousal": {"type": ["number", "null"], "description": "1~5, 3 = 중립"},
-        "valence": {"type": ["number", "null"], "description": "1~5, 3 = 중립"},
-        "emotions": {"type": "object", "description": "독립 강도 1~4 (softmax 아님)",
-                     "properties": {"cheerful": {}, "happy": {}, "angry": {}, "nervous": {}, "sad": {}}}
-      }
-    }
-  }
+  "$defs": {"va": {"type": "object", "properties": {"valence": {"type": ["number", "null"]}, "arousal": {"type": ["number", "null"]}}}}
 }

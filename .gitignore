@@ -1,7 +1,7 @@
 # data / outputs never go to git (K-EmoCon EULA)
-data/
-outputs/
-runs/
+/data/
+/outputs/
+/runs/
 *.wav
 *.npz
 *.npy
@@ -14,3 +14,5 @@ __pycache__/
 .venv/
 .vscode/
 .claude/settings.local.json
+# machine-specific paths
+configs/paths.local.yaml

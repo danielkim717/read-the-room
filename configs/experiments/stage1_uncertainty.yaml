@@ -1,0 +1,9 @@
+# 불확실성 추정 비교 (Router 입력): evidential vs MC dropout vs Gaussian NLL vs deep ensemble(= seeds 평균)
+name: stage1_uncertainty
+datasets: [kemocon, iemocap, send]
+seeds: [0, 1, 2, 3, 4]
+overrides: {eval: {mc_samples: 20}}
+methods:
+  - {name: ours, mode: full}
+  - {name: ours_gauss, mode: full, model: {uncertainty: gaussian}}
+  - {name: ours_none, mode: full, model: {uncertainty: none}}

@@ -1,0 +1,13 @@
+# 주 실험: 제안 모델 vs 비교군, 4개 데이터셋 x 5 seeds
+name: stage1_main
+datasets: [kemocon, iemocap, werewolf, send]
+seeds: [0, 1, 2, 3, 4]
+overrides: {}
+methods:
+  - {name: ours, mode: full}
+  - {name: direct_vis, mode: direct, target: vis}     # -> indep, observer_to_self, self_neutral 유도
+  - {name: direct_hid, mode: direct, target: hid}
+  - {name: joint, mode: joint}                        # Zhang et al. ICMI 2016: self/observer joint modeling
+  - {name: misa, encoder: misa, mode: joint}          # Hazarika et al. MM 2020: modality-invariant/specific
+  - {name: mult, encoder: mult, mode: joint}          # Tsai et al. ACL 2019: cross-modal transformer (causal)
+  - {name: early_fusion, encoder: early_fusion, mode: joint}   # 시간 맥락 없는 MLP

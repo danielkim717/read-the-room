@@ -1,0 +1,23 @@
+# Werewolf-XL: clip x player. hidden = 본인 범주 (18종) — hidden VA 정의는 '구현 필요' (논의 후 결정).
+name: werewolf
+unit: clip
+scale: [-2, 2]
+emotions: []
+hidden_va: null                  # 구현 필요: 범주 자기보고 -> Δ 정의. null 이면 visible 학습/범주 분석만 수행
+cv:
+  strategy: group                # 세션 단위 5-fold. person_disjoint: true 면 겹치는 참가자를 학습에서 제외
+  group_col: group_id
+  n_folds: 5
+  person_disjoint: false
+  inner_val_groups: 2
+features:
+  source: media
+  streams:
+    s1: [text, audio]
+    s2: [face, rppg]
+  context: [audio_ctx, text_ctx] # 듣는 사람 클립: 방 안 다른 사람의 발화가 맥락
+  asr:
+    model: large-v3              # 중국어 발화. 서버 GPU 기준
+    language: zh
+  text_model: cardiffnlp/twitter-xlm-roberta-base-sentiment
+  rppg_context_sec: 15           # 같은 플레이어의 직전 클립들을 이어 붙여 rPPG 추정 (인과적)

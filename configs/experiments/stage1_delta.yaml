@@ -1,0 +1,10 @@
+# δ 민감도: 학습 가중(pos_weight)과 평가 라벨 모두 δ 에 따라 달라진다
+name: stage1_delta
+datasets: [kemocon, iemocap, send]
+seeds: [0, 1, 2]
+sweep: {labels.delta_norm: [0.25, 0.5, 0.75]}
+methods:
+  - {name: ours, mode: full}
+  - {name: direct_vis, mode: direct, target: vis}
+  - {name: direct_hid, mode: direct, target: hid}
+  - {name: joint, mode: joint}

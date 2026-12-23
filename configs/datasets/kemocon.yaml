@@ -1,0 +1,17 @@
+# K-EmoCon: 5 s window x participant. 라벨/전처리 세부는 configs/default.yaml (기존 파이프라인).
+name: kemocon
+unit: window
+scale: [1, 5]
+emotions: [cheerful, happy, angry, nervous, sad]   # 보조 감정 강도 헤드 (vis_emo_* / hid_emo_*)
+cv:
+  strategy: fixed                # configs/folds.yaml 의 쌍 단위 5-fold 를 그대로 사용
+  fixed_file: folds.yaml
+  inner_val_groups: 2
+features:
+  source: kemocon_npz            # 기존 diarized per-window npz 를 unit 특징으로 변환 (features/kemocon_export.py)
+  streams:
+    s1: [text, audio]
+    s2: [face, rppg]
+  context: [text_p, audio_p]     # 토론 상대의 발화 (partner context)
+  asr: null
+  text_model: j-hartmann/emotion-english-distilroberta-base

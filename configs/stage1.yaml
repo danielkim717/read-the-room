@@ -1,0 +1,47 @@
+# Stage 1 공통 설정 (모든 데이터셋). 실험 yaml 의 overrides 로 덮어쓴다.
+device: auto                 # auto | cuda | cuda:1 | cpu
+labels:
+  delta_norm: 0.5            # 정규화 척도 [-1,1] 에서의 δ. 1~5 척도의 δ=1 과 같다
+  delta_sensitivity: [0.25, 0.5, 0.75]
+features:                    # 미디어 특징 추출 (features/media.py)
+  audio_model: microsoft/wavlm-base-plus
+  audio_layers: [6, 7, 8, 9, 10, 11, 12]
+  face_model: trpakov/vit-face-expression
+  face_fps: 5
+  face_max_frames: 16
+  rppg_context_sec: 15
+model:
+  proj_dim: 64
+  hidden_dim: 128
+  z_dim: 64
+  mid_windows: 6             # 과거 K 개 unit 을 GRU 로 요약 (Mid term)
+  ema_alpha: 0.9             # 누적 상태 (Long term)
+  norm_prior_n: 10           # 인과적 정규화 prior 강도
+  causal_norm: true          # false: fold 전역 z-score (ablation: personal baseline 제거)
+  dropout: 0.5
+  temporal: true             # false: 현재 unit 만 사용 (ablation)
+  cross_modal_residual: true # Stream 간 hidden 잔차 연결 (그림의 Cross-Modal Residual Link)
+  uncertainty: evidential    # evidential | gaussian | none
+  use_context: true          # partner / 대화 맥락 modality 사용
+  use_streams: [s1, s2]
+  drop_modalities: []
+  use_emotions: true         # K-EmoCon 보조 감정 강도 헤드
+train:
+  epochs: 150
+  patience: 20
+  batch_seqs: 8
+  lr: 1.0e-3
+  weight_decay: 1.0e-3
+  va_loss: mse               # mse | ccc | mse+ccc
+  lambda_orth: 0.1
+  lambda_recon: 0.1
+  lambda_emo: 0.5
+  lambda_evid_reg: 0.01
+  pos_weight: 2.0
+  rel_err_thr: 0.25          # 신뢰도 목표: |오차| < 0.25 (정규화 척도) 이면 1
+  modality_dropout: {s2: 0.3}
+  split_seed: 42
+eval:
+  bootstrap: 1000
+  mc_samples: 0              # >0: MC dropout 표준편차도 저장 (불확실성 비교군)
+  calib_k: [0, 5, 10]        # 개인 보정에 쓰는 초기 라벨 수 (0 = 보정 없음)

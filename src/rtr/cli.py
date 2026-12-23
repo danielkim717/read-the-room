@@ -9,11 +9,8 @@ Pipeline (Stage 1, emotion inference):
   diarize      2-speaker diarization (WavLM x-vector + KMeans)
   mouth        mouth-motion energy from videos (speaker mapping, face detection rate)
   speakermap   diarized speaker -> participant mapping
-  features     per-window per-speaker audio/text features
-  train        pair-grouped CV  (--mode full|joint|direct --target vis|hid)
-  baselines    direct_vis + direct_hid + joint
-  evaluate     metrics for all available runs -> runs/metrics.json, runs/summary.md
-  export       Stage-2 input JSONL from the 'full' run
+  features     per-window per-speaker audio/text features (npz; converted by `python -m rtr.run features`)
+Training / evaluation / routing for all datasets: `python -m rtr.run` (see README).
 """
 from __future__ import annotations
 
@@ -71,29 +68,14 @@ def main(argv=None):
     elif a.command == "features":
         from .features.extract import extract_all
         extract_all(paths, cfg, pairs, a.overwrite)
-    elif a.command == "train":
-        from .stage1.train import run_cv
-        run_cv(paths, cfg, a.mode, a.target, a.tag)
-    elif a.command == "baselines":
-        from .stage1.train import run_cv
-        run_cv(paths, cfg, "direct", "vis")
-        run_cv(paths, cfg, "direct", "hid")
-        run_cv(paths, cfg, "joint")
-    elif a.command == "evaluate":
-        from .data.labels import build_window_table
-        from .stage1.evaluate import evaluate, summary_table
-        lab = cfg["labels"]
-        W = build_window_table(paths, lab["visible_source"], lab["scale_habit_correction"], lab["delta_main"])
-        res = evaluate(paths, W, cfg["eval"]["bootstrap"])
-        for sub in ("self_speaking", "all", "listening", "excl_P3P4"):
-            print(summary_table(res, sub), "\n")
-    elif a.command == "export":
-        import pandas as pd
-        from .stage1.infer import export_jsonl
-        P = pd.read_csv(paths.runs / "full" / "predictions.csv")
-        P = P[P.split == "test"]
-        export_jsonl(P, paths.runs / "full" / "stage1_output.jsonl")
-        print(f"{len(P)} records -> {paths.runs / 'full' / 'stage1_output.jsonl'}")
+    elif a.command in ("train", "baselines", "evaluate", "export"):
+        # v0 K-EmoCon-only training was replaced by the multi-dataset pipeline (same model, unified labels)
+        print("이 명령은 통합 파이프라인으로 옮겨졌습니다:\n"
+              "  python -m rtr.run prepare  --dataset kemocon\n"
+              "  python -m rtr.run features --dataset kemocon --modalities audio_text,face,rppg\n"
+              "  python -m rtr.run train    --exp stage1_main --dataset kemocon\n"
+              "  python -m rtr.run evaluate --exp stage1_main --dataset kemocon\n"
+              "  python -m rtr.run router   --exp router   (Stage 2 레코드: stage2_records.jsonl)")
     else:
         ap.error(f"unknown command {a.command}")
 

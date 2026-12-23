@@ -1,0 +1,38 @@
+# Stage 3: 이중 경로 LLM 공감 에이전트 평가 (생성 -> LLM 심사 -> 사람 평가용 내보내기)
+# 실행: python -m rtr.run stage3 --exp stage3 [--step generate|judge|export] [--limit N]
+name: stage3
+source_exp: router            # Router 실험 이름 (results/<source_exp>/<dataset>/<method>/seed<k>/routes_clean.csv)
+datasets: [kemocon, iemocap, send]
+# werewolf: hidden VA 정의가 '구현 필요' 상태라 gt_route / oracle / hidden_state_fit 이 비어 있다.
+#           정의가 정해지면 추가 (그 전에는 routed / visible_only 비교만 의미가 있음)
+method: ours                  # Router 입력이 된 Stage-1 방법
+seed: 0
+n_items: 300                  # 데이터셋별 평가 항목 수 (route x gt_route 칸에 고르게 배분)
+context_turns: 6              # 직전 대화 turn 수
+rating_context_turns: 4       # LLM zero-shot 평정 비교군 (baselines/llm_rating.py)
+conditions:
+  - vanilla                   # 감정 정보 없이 텍스트만
+  - visible_only              # 관찰자 관점 감정만 (Path A)
+  - direct_hidden             # 숨은 감정을 직접 지적 (직면형 비교군)
+  - routed                    # 제안: Router 경로 (A / B / NOISE)
+  - oracle_routed             # 정답 불일치 라벨 + 실제 라벨 (상한)
+  - always_B                  # 항상 Path B (라우팅 필요성 검증)
+backend:                      # 응답 생성 모델 (서버 로컬 추론)
+  kind: vllm                  # vllm | hf | echo
+  model: Qwen/Qwen3-8B        # 여유가 있으면 Qwen/Qwen3-32B (tensor_parallel_size 2)
+  temperature: 0.7
+  max_tokens: 300
+  seed: 0
+  tensor_parallel_size: 1
+  gpu_memory_utilization: 0.9
+  max_model_len: 8192
+generation: {}                # SamplingParams 추가 인자
+judge:                        # 심사 모델: 생성 모델과 다른 계열 (같은 계열 자기선호 편향 방지)
+  kind: vllm
+  model: meta-llama/Llama-3.1-70B-Instruct   # GPU 부족 시 meta-llama/Llama-3.1-8B-Instruct (논문에는 한계로 명시)
+  temperature: 0.0
+  max_tokens: 200
+  seed: 0
+  tensor_parallel_size: 4
+  max_model_len: 8192
+pairwise: true                # routed vs 각 비교군 쌍대 비교 (제시 순서 양방향)

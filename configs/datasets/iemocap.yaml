@@ -1,0 +1,20 @@
+# IEMOCAP: utterance units. hidden = 배우 본인의 자기평가 (Session 1,2,3,5 에만 2,410 turn).
+name: iemocap
+unit: utterance
+scale: [1, 5]
+emotions: []
+cv:
+  strategy: group                # 세션 단위 (leave-one-session-out)
+  group_col: group_id
+  n_folds: 5
+  # Session 4 에는 자기평가가 없으므로 hidden 지표는 나머지 4개 fold 에서만 계산된다 (visible 학습에는 사용).
+  inner_val_groups: 1
+features:
+  source: media
+  streams:
+    s1: [text, audio]
+    s2: [face, rppg]
+  context: [text_ctx]            # 직전 상대 발화 텍스트 (대화 맥락)
+  asr: null                      # 공식 전사 사용
+  text_model: j-hartmann/emotion-english-distilroberta-base
+  face_split_screen: true        # 720x480 좌우 분할: left = 마커 착용 배우, right = 상대 배우

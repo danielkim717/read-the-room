@@ -1,0 +1,128 @@
+"""Werewolf-XL adapter (clip x player units). Uses the cleaned release layout (see the dataset's README.md).
+
+Labels
+  visible = external PAD from 4 raters, recomputed from `Rater1~4_*` raw scores in labels/emotion_labels.xlsx.
+            (Official mean columns are wrong: Mean_P_1_2_3_4 uses Rater3's Arousal. Never use them.)
+            Scale -2~2 -> normalized x/2.
+  hidden  = self-reported CATEGORY (18 non-prototypical classes, Chinese in the release -> English below) and the
+            self-report intensity (1~3) aligned from labels/self_report/sessionSS/*.csv.
+  hidden VA: ** 구현 필요 (TBD) **. The self-report is categorical while the observer label is dimensional, so Δ is not
+            defined yet. A naive category -> VA lexicon mapping was rejected for now; the definition is to be decided
+            after discussion (options listed in docs/DATASETS.md). Until then hid_valence/hid_arousal stay NaN and the
+            dataset contributes visible-only supervision + categorical analyses. `hidden_va_from_category` is the hook.
+
+Units: every (player, clip) row of the xlsx (speaker and listener samples, `role` column).
+Media: video/player_view/sessionSS/playerPP/SS_PP_N.mp4 (360x360, 25 fps, audio = room audio). For listener clips the
+       audio is someone else's speech -> features treat it as context, not as the subject's own voice.
+Sequences: (session, player). CV group: session. subject_id = pseudonymous participant (participants/participant_slots.csv);
+70 of 129 people appear in several sessions -> splits.py can also enforce person-disjoint folds.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .base import finalize, to_norm
+
+LO, HI = -2.0, 2.0
+
+CATEGORIES_ZH = {
+    "中性": "neutral", "轻松": "relaxed", "疑惑": "puzzled", "紧张": "nervous", "高兴": "happy", "满意": "satisfied",
+    "不满": "dissatisfied", "怀疑": "suspicious", "欣赏": "appreciative", "惊讶": "surprised", "尴尬": "embarrassed",
+    "好奇": "curious", "疲惫": "tired", "后悔": "regretful", "沮丧": "dejected", "生气": "angry", "感激": "grateful",
+    "害怕": "afraid",
+}
+
+
+def parse_time(s) -> float:
+    """'00:01:51.100000' | '01:51.1' | '00:02:07' -> seconds."""
+    if s is None or (isinstance(s, float) and np.isnan(s)):
+        return np.nan
+    if hasattr(s, "hour"):  # datetime.time from openpyxl
+        return s.hour * 3600 + s.minute * 60 + s.second + s.microsecond / 1e6
+    try:
+        parts = [float(p) for p in str(s).strip().split(":")]
+    except ValueError:  # 'Null' etc.
+        return np.nan
+    sec = 0.0
+    for p in parts:
+        sec = sec * 60 + p
+    return sec
+
+
+def hidden_va_from_category(category: str, intensity: float | None):
+    """구현 필요: definition of the hidden (self) VA for Werewolf-XL. Decide after discussion; see docs/DATASETS.md."""
+    raise NotImplementedError("Werewolf-XL hidden VA definition is pending (categorical self-report vs PAD observers)")
+
+
+def load_self_reports(raw: Path) -> pd.DataFrame:
+    rows = []
+    for f in sorted((raw / "labels" / "self_report").glob("session*/*_*_*_*.csv")):
+        parts = f.stem.split("_")  # SS_PP_gender_role
+        d = pd.read_csv(f, encoding="utf-8-sig")
+        d["session"], d["player"], d["game_role"] = parts[0], parts[1], parts[3]
+        rows.append(d)
+    if not rows:
+        return pd.DataFrame(columns=["session", "player", "t", "category", "intensity"])
+    d = pd.concat(rows, ignore_index=True)
+    d["t"] = d["start"].map(parse_time)
+    d["category"] = d["affection"].map(lambda x: CATEGORIES_ZH.get(str(x).strip(), str(x).strip()))
+    return d[["session", "player", "game_role", "t", "category", "intensity"]].sort_values(["session", "player", "t"])
+
+
+def align_self_reports(units: pd.DataFrame, sr: pd.DataFrame) -> pd.DataFrame:
+    """For each clip, the last self-report event strictly before the clip start (state persists until changed).
+
+    This rule reproduces the official `Categorical` column for 99.4 % of clips (event <= end: 94.3 %), so it is the
+    rule the dataset authors used; intensity is taken from the same event.
+    """
+    out = units.copy()
+    out["sr_category"], out["hid_intensity"], out["game_role"] = None, np.nan, None
+    for (s, p), g in out.groupby(["session", "player"]):
+        e = sr[(sr.session == s) & (sr.player == p)]
+        if e.empty:
+            continue
+        idx = np.searchsorted(e.t.to_numpy(), g.start.to_numpy(), side="left") - 1
+        ok = idx >= 0
+        out.loc[g.index[ok], "sr_category"] = e.category.to_numpy()[idx[ok]]
+        out.loc[g.index[ok], "hid_intensity"] = e.intensity.to_numpy()[idx[ok]]
+        out.loc[g.index, "game_role"] = e.game_role.iloc[0]
+    return out
+
+
+def build_units(raw: Path) -> pd.DataFrame:
+    raw = Path(raw)
+    x = pd.read_excel(raw / "labels" / "emotion_labels.xlsx")
+    vn = x["VideoName"].astype(str).str.split("_", expand=True)
+    x["session"], x["player"], x["clip"] = vn[0].str.zfill(2), vn[1].str.zfill(2), vn[2].astype(int)
+    x["start"], x["end"] = x["Start"].map(parse_time), x["End"].map(parse_time)
+    P = x[[f"Rater{k}_Pleasure" for k in range(1, 5)]].apply(pd.to_numeric, errors="coerce").to_numpy(float)
+    A = x[[f"Rater{k}_Arousal" for k in range(1, 5)]].apply(pd.to_numeric, errors="coerce").to_numpy(float)
+    slots = pd.read_csv(raw / "participants" / "participant_slots.csv", dtype=str)
+    slot_id = {(r.session.zfill(2), r.player.zfill(2)): r.participant_id for r in slots.itertuples()
+               if isinstance(r.participant_id, str) and r.participant_id}
+    df = pd.DataFrame({
+        "unit_id": x["VideoName"].astype(str), "session": x["session"], "player": x["player"], "order": x["clip"],
+        "start": x["start"], "end": x["end"],
+        "role": x["Group"].astype(str).str.strip().str.lower(),
+        "speaker_slot": x["Speaker"].astype(str),
+        "vis_valence": to_norm(np.nanmean(P, 1), LO, HI), "vis_arousal": to_norm(np.nanmean(A, 1), LO, HI),
+        "vis_sd_valence": np.nanstd(P, 1) / 2.0, "vis_sd_arousal": np.nanstd(A, 1) / 2.0,
+        "vis_n": np.isfinite(P).sum(1),
+        "hid_category": x["Categorical"].map(lambda c: CATEGORIES_ZH.get(str(c).strip(), None)),
+    })
+    df["seq_id"] = df.session + "_" + df.player
+    df["group_id"] = "S" + df.session
+    df["subject_id"] = [slot_id.get((s, p), f"S{s}P{p}") for s, p in zip(df.session, df.player)]
+    vroot = raw / "video" / "player_view"
+    df["video_path"] = [str(vroot / f"session{s}" / f"player{p}" / f"{u}.mp4") for s, p, u in
+                        zip(df.session, df.player, df.unit_id)]
+    df["video_start"], df["video_end"] = 0.0, df.end - df.start
+    df["audio_path"], df["audio_start"], df["audio_end"] = df.video_path, 0.0, df.end - df.start
+    df["face_region"] = "full"
+    df = align_self_reports(df, load_self_reports(raw))
+    df["sr_agree"] = df.sr_category == df.hid_category
+    # hidden VA intentionally left NaN (구현 필요) — see module docstring
+    return finalize(df, "werewolf")

@@ -1,0 +1,29 @@
+# SENDv1 (미수령). 받은 뒤 아래 파일 패턴 / 열 이름을 실제 배포 형식에 맞게 고치고 `python -m rtr.run inspect --dataset send` 로 확인.
+name: send
+unit: window
+scale: [-1, 1]
+window_sec: 5
+emotions: []
+files:
+  observer_glob: "**/observer*/*.csv"   # 관찰자 연속 valence (EWE)
+  self_glob: "**/target*/*.csv"         # 화자 본인 연속 valence
+  split_glob: "{split}/**/*.mp4"        # 공식 train/valid/test (없으면 null)
+  video_glob: "**/{clip}*.mp4"
+  clip_id_regex: "(ID\\d+_vid\\d+)"
+  target_id_regex: "ID(\\d+)"
+  time_col: time
+  observer_col: evaluatorWeightedEstimate
+  self_col: rating
+cv:
+  strategy: official             # official | group
+  group_col: group_id
+  n_folds: 5
+  inner_val_groups: 3
+features:
+  source: media                  # Share-OK 영상이 없으면 shipped features (AU / eGeMAPS / GloVe) 로 대체
+  streams:
+    s1: [text, audio]
+    s2: [face, rppg]
+  context: []
+  asr: {model: large-v3, language: en}
+  text_model: j-hartmann/emotion-english-distilroberta-base

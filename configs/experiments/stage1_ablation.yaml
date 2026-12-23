@@ -1,0 +1,22 @@
+# 구성요소 제거 실험 (제안 모델 기준)
+name: stage1_ablation
+datasets: [kemocon, iemocap, send]
+seeds: [0, 1, 2]
+overrides: {}
+methods:
+  - {name: ours, mode: full}
+  - {name: no_orth, mode: full, train: {lambda_orth: 0.0}}
+  - {name: no_recon, mode: full, train: {lambda_recon: 0.0}}
+  - {name: no_disentangle, mode: full, train: {lambda_orth: 0.0, lambda_recon: 0.0}}
+  - {name: no_evidential, mode: full, model: {uncertainty: none}}
+  - {name: gaussian_unc, mode: full, model: {uncertainty: gaussian}}
+  - {name: no_temporal, mode: full, model: {temporal: false}}
+  - {name: no_causal_norm, mode: full, model: {causal_norm: false}}
+  - {name: no_context, mode: full, model: {use_context: false}}
+  - {name: no_xres, mode: full, model: {cross_modal_residual: false}}
+  - {name: s1_only, mode: full, model: {use_streams: [s1]}}
+  - {name: s2_only, mode: full, model: {use_streams: [s2]}}
+  - {name: no_text, mode: full, model: {drop_modalities: [text, text_p, text_ctx]}}
+  - {name: no_audio, mode: full, model: {drop_modalities: [audio, audio_p, audio_ctx]}}
+  - {name: no_rppg, mode: full, model: {drop_modalities: [rppg]}}
+  - {name: ccc_loss, mode: full, train: {va_loss: mse+ccc}}

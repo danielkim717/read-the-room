@@ -4,13 +4,13 @@ import pytest
 import torch
 
 from rtr.audio.diarize import grid_to_turns, make_segments, segments_to_grid
-from rtr.config import load_config
-from rtr.stage1.dataset import Session, causal_normalize, to_tensors
+from rtr.config import CONFIG_DIR, load_yaml
+from rtr.stage1.dataset import causal_normalize
 from rtr.stage1.losses import stage1_loss
 from rtr.stage1.model import Stage1Model, ema_past, unfold_past
+from rtr.stage1.units import Seq, add_targets, to_tensors
 from rtr.utils.metrics import binary_scores, ccc, discretize3, macro_f1_3
 
-CFG = load_config()
 
 
 def test_ccc_and_f1():
@@ -43,15 +43,24 @@ def test_unfold_and_ema_are_causal():
     assert torch.equal(e[0, 0], torch.zeros(2))
 
 
-def _fake_session(pid, T, rng):
-    feats = {"audio": rng.normal(size=(T, 8)).astype(np.float32), "text": rng.normal(size=(T, 6)).astype(np.float32)}
+EMO = ["cheerful", "happy", "angry", "nervous", "sad"]
+S1CFG = load_yaml(CONFIG_DIR / "stage1.yaml")
+
+
+def _fake_session(pid, T, rng, hid_missing=0.0):
+    feats = {"audio": rng.normal(size=(T, 8)).astype(np.float32), "text": rng.normal(size=(T, 6)).astype(np.float32),
+             "face": rng.normal(size=(T, 5)).astype(np.float32)}
     feats["text"][::3] = np.nan
-    lab = {"pid": pid, "pair": (pid + 1) // 2, "win": np.arange(T), "sec_end": 5 * (np.arange(T) + 1),
-           "video": True, "I_val": rng.integers(0, 2, T), "I_aro": rng.integers(0, 2, T)}
-    for p in ("vis", "hid", "d"):
-        for c in ["arousal", "valence", "cheerful", "happy", "angry", "nervous", "sad"]:
-            lab[f"{p}_{c}"] = rng.uniform(1, 4, T)
-    s = Session(pid, (pid + 1) // 2, feats, rng.uniform(0, 1, (T, 7)).astype(np.float32), pd.DataFrame(lab))
+    lab = {"unit_id": [f"{pid}_{t}" for t in range(T)], "order": np.arange(T)}
+    for p in ("vis", "hid"):
+        for c in ["arousal", "valence"]:
+            lab[f"{p}_{c}"] = rng.uniform(-1, 1, T)
+        for e in EMO:
+            lab[f"{p}_emo_{e}"] = rng.uniform(0, 1, T)
+    df = pd.DataFrame(lab)
+    df.loc[rng.random(T) < hid_missing, ["hid_valence", "hid_arousal"]] = np.nan
+    df = add_targets(df, 0.5)
+    s = Seq(str(pid), "g", str(pid), feats, rng.uniform(0, 1, (T, 7)).astype(np.float32), df)
     s.norm = {m: causal_normalize(f, np.zeros(f.shape[1]), np.ones(f.shape[1]), 5) for m, f in feats.items()}
     return s
 
@@ -59,11 +68,12 @@ def _fake_session(pid, T, rng):
 @pytest.mark.parametrize("mode", ["full", "direct", "joint"])
 def test_model_forward_backward_and_causality(mode):
     rng = np.random.default_rng(1)
-    sessions = [_fake_session(1, 20, rng), _fake_session(2, 15, rng)]
-    b = to_tensors(sessions)
-    model = Stage1Model({"s1": {"audio": 8, "text": 6}}, 7, CFG["model"], mode)
+    sessions = [_fake_session(1, 20, rng, 0.5), _fake_session(2, 15, rng, 0.5)]
+    b = to_tensors(sessions, EMO)
+    dims = {"s1": {"audio": 8, "text": 6}, "s2": {"face": 5}}
+    model = Stage1Model(dims, 7, S1CFG["model"], mode, n_emo=len(EMO))
     out = model(b)
-    loss, parts = stage1_loss(out, b, mode, CFG["train"])
+    loss, parts = stage1_loss(out, b, mode, S1CFG["train"])
     loss.backward()
     assert torch.isfinite(loss)
     # causality: changing inputs at t >= 10 must not change outputs at t < 10
