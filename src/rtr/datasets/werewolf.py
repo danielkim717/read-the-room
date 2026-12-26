@@ -1,4 +1,17 @@
-"""Werewolf-XL adapter (clip x player units). Uses the cleaned release layout (see the dataset's README.md).
+"""Werewolf-XL adapter (clip x player units).
+
+** 우선순위 보류 (2026-12) **
+  현재 학습 / 평가 대상은 본인과 관찰자가 같은 VA 척도로 평가한 K-EmoCon, IEMOCAP 두 데이터셋이다
+  (config.ACTIVE_DATASETS, configs/experiments/*.yaml 의 datasets).
+  Werewolf-XL 은 본인 라벨이 범주(18종) 자기보고, 관찰자 라벨이 PAD 차원 평정이라 Δ = hidden - visible 을 그대로
+  정의할 수 없다. 그래서 다른 데이터셋과 같은 회귀 / 불일치 판별 프로토콜에 넣지 않고, 학습 · 평가 방식을 따로
+  설계한 뒤 진행한다 (후순위). 설계 때 함께 정할 것:
+    - hidden 표현: 범주 그대로 쓸지(범주 분류 / 범주 조건부 visible 분포), VA 로 옮길지 (docs/DATASETS.md 선택지 1~4)
+    - 불일치 정의와 평가 지표 (VA 회귀 / AUROC 대신 범주 기반 지표가 필요할 수 있음)
+    - 자기보고 경과 시간 hid_age (상태가 바뀔 때만 기록됨), 듣는 사람 클립 (89 %), 사람 겹침 fold (person_disjoint)
+  이 파일의 전처리(unit 표, 시간 오류 처리, 자기보고 정렬)는 검증해 둔 상태이므로 설계가 정해지면 그대로 쓴다.
+  지금도 `python -m rtr.run prepare --dataset werewolf` 처럼 이름을 직접 주면 실행된다 (`all` 에는 포함되지 않음).
+ Uses the cleaned release layout (see the dataset's README.md).
 
 Labels
   visible = external PAD from 4 raters, recomputed from `Rater1~4_*` raw scores in labels/emotion_labels.xlsx.

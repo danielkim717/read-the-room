@@ -1,6 +1,6 @@
 # 주 실험: 제안 모델 vs 비교군, 4개 데이터셋 x 5 seeds
 name: stage1_main
-datasets: [kemocon, iemocap, werewolf, send]
+datasets: [kemocon, iemocap]   # 본인·관찰자 같은 VA 척도. werewolf: 별도 설계 후(후순위), send: 미수령으로 제외
 seeds: [0, 1, 2, 3, 4]
 overrides: {}
 methods:

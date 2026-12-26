@@ -2,9 +2,7 @@
 # 실행: python -m rtr.run stage3 --exp stage3 [--step generate|judge|export] [--limit N]
 name: stage3
 source_exp: router            # Router 실험 이름 (results/<source_exp>/<dataset>/<method>/seed<k>/routes_clean.csv)
-datasets: [kemocon, iemocap, send]
-# werewolf: hidden VA 정의가 '구현 필요' 상태라 gt_route / oracle / hidden_state_fit 이 비어 있다.
-#           정의가 정해지면 추가 (그 전에는 routed / visible_only 비교만 의미가 있음)
+datasets: [kemocon, iemocap]   # 본인·관찰자 같은 VA 척도. werewolf: 별도 설계 후(후순위), send: 미수령으로 제외
 method: ours                  # Router 입력이 된 Stage-1 방법
 seed: 0
 n_items: 300                  # 데이터셋별 평가 항목 수 (route x gt_route 칸에 고르게 배분)

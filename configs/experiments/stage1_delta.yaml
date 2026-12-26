@@ -1,6 +1,6 @@
 # δ 민감도: 학습 가중(pos_weight)과 평가 라벨 모두 δ 에 따라 달라진다
 name: stage1_delta
-datasets: [kemocon, iemocap, send]
+datasets: [kemocon, iemocap]   # 본인·관찰자 같은 VA 척도. werewolf: 별도 설계 후(후순위), send: 미수령으로 제외
 seeds: [0, 1, 2]
 sweep: {labels.delta_norm: [0.25, 0.5, 0.75]}
 methods:

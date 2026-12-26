@@ -25,9 +25,10 @@
 
 | 구성 요소 | 상태 |
 |---|---|
+| **현재 실험 대상** | **K-EmoCon, IEMOCAP** (본인·관찰자가 같은 VA 척도). `--dataset all` = 이 두 개 |
 | 공통 unit 표 + 어댑터 (K-EmoCon, IEMOCAP, Werewolf-XL) | 완료. 실제 데이터로 검증 |
-| SENDv1 어댑터 | 설정 기반 파서만 있음. **데이터 수령 후 형식 맞춤** |
-| Werewolf-XL hidden VA (범주 자기보고 → Δ) | **구현 필요** (논의 후 결정, DATASETS.md) |
+| SENDv1 | **현재 제외**. 데이터 수령 후 추가·설계 (초안 파서만 있음) |
+| Werewolf-XL | **후순위**. 범주 자기보고 vs PAD 관찰자라 학습·평가 방식을 따로 설계한 뒤 진행 (hidden VA 구현 필요) |
 | 미디어 특징 (WavLM, 텍스트 / ASR, 얼굴 표정, rPPG-POS) | 완료. 서버 GPU에서 실행 |
 | Stage 1 제안 모델 + 비교군 (indep, joint, MISA, MulT, early fusion, SER, LLM zero-shot) | 완료. CPU smoke 통과 |
 | Stage 2 Router + 노이즈 실험 | 완료. 합성 데이터에서 conformal 오경로 제어 확인 |

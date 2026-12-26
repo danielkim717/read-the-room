@@ -20,8 +20,8 @@
 |---|---|---|---|---|---|---|
 | K-EmoCon | 자연스러운 토론 (한국인, 영어) | ✔ | ✔ (영상 21명, E4/Polar 생리 정답) | ✔ | ✔ | 자기보고와 관찰자의 일치도가 매우 낮다 (CCC ≈ 0.05) |
 | IEMOCAP | 연기 대화 | ✔ (2,410 turn) | ✔ | ✔ | ✔ | 일치도가 높다 (CCC 0.78 / 0.57) → 대비되는 조건 |
-| Werewolf-XL | 속임수 게임 (중국어, 9인) | visible만 | visible | – | – | hidden VA 정의는 **구현 필요**. 정해지면 RQ1에 넣는다. 속임수 맥락이라 masking 분석에 가치가 크다 |
-| SENDv1 | 개인 서사 독백 | ✔ (valence) | ✔ | ✔ | (선택) | **미수령**. 연속 자기평정 |
+| Werewolf-XL | 속임수 게임 (중국어, 9인) | – | – | – | – | **후순위**. 본인 범주 vs 관찰자 PAD라 학습·평가 방식을 따로 설계한 뒤 진행. 속임수 맥락이라 masking 분석에 가치가 크다 |
+| SENDv1 | 개인 서사 독백 | – | – | – | – | **현재 제외**. 수령 후 추가·설계 |
 
 두 데이터셋의 일치도가 정반대다(K-EmoCon ≈ 0, IEMOCAP 0.78). 논문에서는 "자기보고와 관찰자의 정렬 정도에 따라 성분 분리 효과가 어떻게 달라지는가"를 하나의 분석 축으로 쓸 수 있다.
 
@@ -136,7 +136,7 @@ bash scripts/run_stage3.sh stage3 0,1,2,3          # Stage 3
 
 ## 11. 미결정 / 남은 일
 
-- [ ] **Werewolf-XL hidden VA 정의** (DATASETS.md의 선택지 1~4를 논의한 뒤 `hidden_va_from_category` 구현)
+- [ ] **Werewolf-XL 별도 학습·평가 설계 (후순위)**: hidden 표현과 불일치 정의, 지표 (DATASETS.md의 선택지 1~4를 논의한 뒤 `hidden_va_from_category` 구현)
 - [ ] **SENDv1 수령 후**: 파일 형식 확인, `send.yaml` 수정. 원본 영상이 없는 클립을 위한 제공 특징(AU / eGeMAPS / GloVe) 로더
 - [ ] rPPG 타당성 검사: K-EmoCon E4/Polar 심박(커버리지 표는 `docs/data_check.md`)과 rPPG 심박의 MAE / 상관을 보고한다
 - [ ] 얼굴 인코더 선택: 기본은 `trpakov/vit-face-expression`. 대안으로 OpenFace AU를 검토

@@ -1,3 +1,4 @@
+# 우선순위 보류: 학습·평가 방식을 따로 설계한 뒤 진행 (datasets/werewolf.py 머리말). 실험 yaml 에 포함하지 않음.
 # Werewolf-XL: clip x player. hidden = 본인 범주 (18종) — hidden VA 정의는 '구현 필요' (논의 후 결정).
 name: werewolf
 unit: clip

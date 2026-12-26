@@ -1,4 +1,9 @@
-"""SENDv1 adapter (Stanford Emotional Narratives Dataset). ** 데이터 미수령: 형식 확인 후 configs/datasets/send.yaml 을 맞출 것 **
+"""SENDv1 adapter (Stanford Emotional Narratives Dataset).
+
+** 현재 실험에서 제외 (2026-12) ** 데이터를 받으면 그때 추가하고 설계한다. 그 전까지 config.ACTIVE_DATASETS 와
+configs/experiments/*.yaml 에 넣지 않는다. 아래 내용은 공개 문서 기준의 초안이며, 수령 후
+`python -m rtr.run inspect --dataset send` 로 실제 형식을 확인하고 configs/datasets/send.yaml 을 맞춘다.
+
 
 What is known (Ong et al., IEEE TAFFC 2021; github.com/StanfordSocialNeuroscienceLab/SEND):
   193 clips, 49 narrators ("targets"), split 60:20:20 by target (train 114 / valid 40 / test 39 clips).

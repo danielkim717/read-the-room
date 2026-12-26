@@ -172,3 +172,14 @@ def test_noise_corruption_marks_quality():
     assert np.isnan(c.feats["face"]).all() and (c.quality[:, 1] == 0).all()
     assert not np.allclose(c.feats["audio"], s.feats["audio"])
     assert np.isfinite(s.feats["face"]).all()  # original untouched
+
+
+def test_active_datasets_and_experiment_scope():
+    """Current experiments use only the same-instrument datasets; Werewolf-XL (deferred) and SENDv1 (not received)
+    stay out of every experiment config and of `--dataset all`."""
+    from rtr.config import ACTIVE_DATASETS, CONFIG_DIR, load_yaml
+
+    assert ACTIVE_DATASETS == ["kemocon", "iemocap"]
+    for f in sorted((CONFIG_DIR / "experiments").glob("*.yaml")):
+        ds = load_yaml(f).get("datasets", [])
+        assert not {"werewolf", "send"} & set(ds), f"{f.name}: {ds}"

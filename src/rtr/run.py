@@ -1,7 +1,7 @@
 """Unified experiment CLI (all datasets). K-EmoCon audio preprocessing stays in `python -m rtr.cli`.
 
   python -m rtr.run paths                                   show resolved data / work paths
-  python -m rtr.run prepare  --dataset iemocap|werewolf|kemocon|send|all
+  python -m rtr.run prepare  --dataset kemocon|iemocap|all   (all = ACTIVE_DATASETS; werewolf/send only by name)
   python -m rtr.run inspect  --dataset send                 list raw files / label columns found
   python -m rtr.run features --dataset iemocap --modalities audio_text,face,rppg
   python -m rtr.run train    --exp stage1_main [--dataset iemocap] [--method ours] [--seed 0] [--force]
@@ -39,9 +39,9 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
 
-    from .config import DATASETS, machine_paths, work_root
+    from .config import ACTIVE_DATASETS, machine_paths, work_root
 
-    dsets = DATASETS if a.dataset in (None, "all") else _csv(a.dataset)
+    dsets = ACTIVE_DATASETS if a.dataset in (None, "all") else _csv(a.dataset)
     seeds = [int(s) for s in _csv(a.seed)] if a.seed else None
 
     if a.command == "paths":

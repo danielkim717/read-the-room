@@ -1,6 +1,6 @@
 # 불확실성 추정 비교 (Router 입력): evidential vs MC dropout vs Gaussian NLL vs deep ensemble(= seeds 평균)
 name: stage1_uncertainty
-datasets: [kemocon, iemocap, send]
+datasets: [kemocon, iemocap]   # 본인·관찰자 같은 VA 척도. werewolf: 별도 설계 후(후순위), send: 미수령으로 제외
 seeds: [0, 1, 2, 3, 4]
 overrides: {eval: {mc_samples: 20}}
 methods:

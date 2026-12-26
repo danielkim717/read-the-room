@@ -1,7 +1,7 @@
 # Stage 2 Router 실험: Stage 1 주 실험(stage1_main) 예측을 라우팅하고, 노이즈 조건에서의 오경로(false Path B)를 측정
 name: router
 source_exp: stage1_main
-datasets: [kemocon, iemocap, send]      # werewolf: hidden VA 정의 전(구현 필요)이라 정답 경로가 없음 -> 제외
+datasets: [kemocon, iemocap]   # 본인·관찰자 같은 VA 척도. werewolf: 별도 설계 후(후순위), send: 미수령으로 제외
 methods: [ours, joint, indep, mult, misa]
 seeds: [0, 1, 2, 3, 4]
 alpha: 0.1            # 일치(congruent) unit 을 Path B 로 보내는 비율의 목표 상한 (conformal)

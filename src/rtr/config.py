@@ -61,7 +61,12 @@ class Paths:
         return self.work_dir / "runs"
 
 
-DATASETS = ["kemocon", "iemocap", "werewolf", "send"]
+DATASETS = ["kemocon", "iemocap", "werewolf", "send"]   # every adapter (explicit --dataset <name> still works)
+# Current experiments (2026-12): only the datasets where self and observer rate on the SAME VA instrument.
+#   werewolf: deferred, needs its own training / evaluation design (categorical self-report vs PAD observers),
+#             see the note at the top of datasets/werewolf.py
+#   send:     excluded until the data is received; added and designed then (datasets/send.py)
+ACTIVE_DATASETS = ["kemocon", "iemocap"]
 
 
 def machine_paths() -> dict[str, Any]:

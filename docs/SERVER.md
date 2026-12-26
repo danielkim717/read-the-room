@@ -17,17 +17,18 @@ work_root: /data/rtr_work
 datasets:
   kemocon:  {raw: /data/K-EmoCon, work: /data/K-EmoCon_work}
   iemocap:  {raw: /data/IEMOCAP}
-  werewolf: {raw: /data/Werewolf-XL}
-  send:     {raw: /data/SENDv1}
+  # werewolf: {raw: /data/Werewolf-XL}   후순위 (별도 설계 후)
+  # send:     {raw: /data/SENDv1}        수령 후 추가
 ```
 
 `python -m rtr.run paths`로 최종 경로를 확인한다. `python -m rtr.run smoke`가 통과하면 환경 준비가 끝난 것이다(합성 데이터로 Stage 1, Router, Stage 3(echo)까지 1분 정도 걸린다).
 
 ## 1. 데이터 준비 + 특징
 
+현재 대상은 K-EmoCon과 IEMOCAP이다. Werewolf-XL은 학습·평가 방식을 따로 설계한 뒤 진행하고, SENDv1은 데이터를 받은 뒤 추가한다.
+
 ```bash
 bash scripts/prepare_data.sh iemocap 0                       # prepare + audio_text,face,rppg
-bash scripts/prepare_data.sh werewolf 1                      # Whisper large-v3 (zh) 포함 — 오래 걸림
 bash scripts/prepare_data.sh kemocon 2 audio_text,face,rppg  # audio_text = 기존 npz 변환
 ```
 

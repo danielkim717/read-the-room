@@ -1,3 +1,4 @@
+# 현재 실험에서 제외: 데이터 수령 후 추가·설계.
 # SENDv1 (미수령). 받은 뒤 아래 파일 패턴 / 열 이름을 실제 배포 형식에 맞게 고치고 `python -m rtr.run inspect --dataset send` 로 확인.
 name: send
 unit: window
