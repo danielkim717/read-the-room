@@ -17,6 +17,7 @@
 - [docs/EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md): 연구 질문, 비교군, 지표, ablation, 논문 표·그림 계획, 남은 일
 - [docs/DATASETS.md](docs/DATASETS.md): 데이터셋별 라벨 정의와 확인한 이상점 (IEMOCAP 자기평가 척도 반전 등)
 - [docs/SERVER.md](docs/SERVER.md): 서버 실행 순서
+- [docs/BASELINES_AND_PROTOCOL.md](docs/BASELINES_AND_PROTOCOL.md): 비교군 목록과 Stage 1 학습·평가 프로토콜 (K-EmoCon, IEMOCAP)
 - [docs/STAGE3.md](docs/STAGE3.md): LLM 에이전트 설계와 평가
 - [docs/stage1_output_schema.json](docs/stage1_output_schema.json): Stage 2 → Stage 3 레코드 형식 (v0.2)
 - `docs/data_check_<dataset>.md`: 데이터 점검 (`prepare`가 생성), [docs/results_stage1_v0.md](docs/results_stage1_v0.md): K-EmoCon T+A v0 결과

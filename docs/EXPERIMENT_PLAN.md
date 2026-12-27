@@ -38,6 +38,8 @@
 
 ## 4. 방법과 비교군
 
+세부 구조, 학습 설정, 평가 절차는 [BASELINES_AND_PROTOCOL.md](BASELINES_AND_PROTOCOL.md)에 정리했다.
+
 | 이름 | 설명 | 근거 / 검증하는 것 |
 |---|---|---|
 | **ours** | 2-stream (Text+Audio / Face+rPPG) 성분 분리, evidential Δ, 신뢰도 융합, cross-modal residual, 인과적 시간 맥락 | 제안 |
