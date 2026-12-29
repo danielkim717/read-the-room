@@ -2,9 +2,9 @@
 
 Methods
   full              : ours
-  joint             : self/observer joint modeling (비교군 11)
-  indep             : two independent models (direct_vis, direct_hid); Δ̂ = hid - vis (비교군 1)
-  observer_to_self  : observer-trained model applied to self labels (비교군 2; Δ̂ undefined)
+  joint             : self/observer joint modeling (Zhang et al., ICMI 2016 style)
+  indep             : two independent models (direct_vis, direct_hid); Δ̂ = hid - vis
+  observer_to_self  : observer-trained model applied to self labels (Δ̂ undefined)
   self_neutral      : trivial — Visible VA fixed at 3, Hidden from direct_hid; Δ̂ = hid - 3
   const             : trivial — training-fold label means for everything
 """

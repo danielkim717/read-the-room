@@ -1,7 +1,8 @@
 # data / outputs never go to git (K-EmoCon EULA)
-data/
-outputs/
-runs/
+# 루트 폴더만 제외 (앞의 / 가 없으면 코드 폴더 src/rtr/data/ 까지 빠진다)
+/data/
+/outputs/
+/runs/
 *.wav
 *.npz
 *.npy
